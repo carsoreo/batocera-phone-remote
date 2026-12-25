@@ -10,6 +10,7 @@ import accent
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CREAM, DIM, LINE, PANEL = "#F3F1EA", "#B9B7AF", "#2A2D2B", "#171918"
+SCREEN_KEY = "/var/lib/.Xauthority"              # from Batocera 44 on the screen is only for who has this
 GREEN = accent.palette(accent.now())["area"]
 
 
@@ -38,6 +39,7 @@ class qt:
     @staticmethod
     def screen():
         os.environ.setdefault("DISPLAY", ":0")
+        if os.path.exists(SCREEN_KEY): os.environ.setdefault("XAUTHORITY", SCREEN_KEY)
         os.environ.update(QT_QPA_PLATFORM="xcb", QT_XCB_GL_INTEGRATION="none", QT_AUTO_SCREEN_SCALE_FACTOR="0")
 
     @staticmethod

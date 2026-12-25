@@ -24,7 +24,7 @@ class Jobs:
         self.did.append((name, ready, stop))
         class B:
             start_film = lambda s, address, name, tmdb: self.did.append(address)
-            start_game = lambda s, path, name: self.did.append(path)
+            start_game = lambda s, path, name, system: self.did.append((path, system))
             to_kodi = lambda s: self.did.append("to kodi")
             to_menu = lambda s: self.did.append("to menu")
         work(B())
@@ -133,7 +133,7 @@ def test_other_sites(it):
 def test_start(it):
     t = it.pair(); did = it.remote.jobs.did
     it("/api/start", {"kind": "game", "id": "a", "ready": True}, cookie=t)
-    assert did == [("Tetris", True, ""), "/r/Tetris.gb"]
+    assert did == [("Tetris", True, ""), ("/r/Tetris.gb", "gb")]
     did.clear()
     it("/api/start", {"kind": "movie", "id": 438631, "name": "Dune", "stop": "game:/x"}, cookie=t)
     assert did == [("Dune", False, "game:/x"), box.film_address(movie=438631)]
@@ -518,7 +518,7 @@ def test_a_name_is_only_ever_a_name(it):
     t = it.pair()
     it.remote.games.g["name"] = NASTY
     a = it("/api/start", {"kind": "game", "id": "a", "name": "other"}, cookie=t)
-    assert a.status == 200 and it.remote.jobs.did == [(NASTY, False, ""), "/r/Tetris.gb"]
+    assert a.status == 200 and it.remote.jobs.did == [(NASTY, False, ""), ("/r/Tetris.gb", "gb")]
     a = it("/api/recent", cookie=t)
     assert (
         json.loads(a.text)["recent"][0]["name"] == NASTY
@@ -644,3 +644,11 @@ def test_a_code_without_the_card(monkeypatch):
     monkeypatch.setattr(box, "look", lambda: box.Place("menu"))
     monkeypatch.setattr(box, "ask_menu", no)
     assert not remote.code_on_tv("123456", "x")
+
+
+def test_the_card_may_use_the_screen(monkeypatch, tmp_path):
+    """Batocera 44 lets nobody draw without its key; 42 has none"""
+    import plain
+    key = tmp_path / "key"; monkeypatch.setattr(plain, "SCREEN_KEY", str(key)); monkeypatch.setattr(os, "environ", {})
+    plain.qt.screen(); assert "XAUTHORITY" not in os.environ and os.environ["DISPLAY"] == ":0"
+    key.write_text("x"); plain.qt.screen(); assert os.environ["XAUTHORITY"] == str(key)

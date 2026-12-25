@@ -67,7 +67,7 @@ class Pretend:
                 time.sleep(.1)
                 if self.over(): raise box.Over()
 
-    def start_game(self, path, name):
+    def start_game(self, path, name, system=""):
         self.go("Closing Kodi", "Starting " + name)
         world.update(place=box.Place("game", path, 5), film=None)
 

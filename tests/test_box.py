@@ -71,6 +71,18 @@ def test_wakes(tmp_path):
     assert box.someone_there(lambda: True, udev) is False
 
 
+@pytest.mark.skipif(os.name == "nt", reason="needs a pipe that can be waited for")
+def test_only_some_buttons_count(tmp_path, monkeypatch):
+    fifo = str(tmp_path / "pad"); os.mkfifo(fifo)
+    monkeypatch.setattr(box, "controllers", lambda udev: {fifo})
+    pad = os.open(fifo, os.O_RDWR); end = [0]
+    def over(): end[0] += 1; return end[0] > 3
+    def press(code): os.write(pad, box.EVENT.pack(0, 0, 1, code, 1))
+    press(0x220); press(0x133); assert box.someone_there(over, only=box.Answer.BUTTONS) is False
+    end[0] = 0; press(0x130); assert box.someone_there(over, only=box.Answer.BUTTONS) is True
+    os.close(pad)
+
+
 def kodi(answers):
     """a Kodi that answers in pieces, with a notice in front"""
     s = socket.create_server(("127.0.0.1", 0))
@@ -455,6 +467,163 @@ def test_the_menus_own_main_menu_is_closed_for_a_start(monkeypatch):
     w.box.start_game("/new", "New")
     assert w.rom == "/new" and w.did.count(("launch", "/new")) == 1 and "KEY_ESC" in w.did
     w = World(monkeypatch); w.box.start_game("/new", "New"); assert "KEY_ESC" not in w.did
+
+
+# ---- the menu's question about BIOS files
+
+class Heard:
+    """box.Answer without controllers"""
+    now = None
+    def __init__(self): Heard.now, self.at, self.closed = self, None, False
+    def close(self): self.closed = True
+
+
+def asking(monkeypatch, *later, main_menu=False):
+    """a menu that asks before it starts a game. later: (second, what), the button somebody at the TV presses: "yes",
+    "no", or "other", one that has nothing to do with it"""
+    w = World(monkeypatch, fails=["launch"]); w.question = not main_menu; w.main_menu = main_menu; w.stray = []
+    monkeypatch.setattr(box, "Answer", Heard); monkeypatch.setattr(box, "asks_for_bios", lambda system: system == "pce")
+    def tap(key=None):
+        if not w.did.count("keyboard"): w.did.append("keyboard"); w.sleep(1.5)
+        if key: w.did.append(key)
+        if key == "KEY_SPACE":
+            if w.main_menu: w.main_menu, w.question = False, True
+            elif not w.question: w.main_menu = "empty"; w.stray.append(key)
+        elif key == "KEY_ESC":
+            if w.main_menu: w.main_menu, w.question = False, w.main_menu != "empty"
+            elif w.question: w.question = False
+            else: w.stray.append(key)
+    monkeypatch.setattr(box.keyboard, "tap", tap)
+    def says(what):
+        Heard.now.at = w.clock
+        if what == "other": return
+        if what == "no" and w.main_menu: w.main_menu, w.question = False, True; return
+        assert w.question; w.question = False
+        if what == "yes": w.kind, w.rom = "game", "/new"
+    w.later = [(at, lambda what=what: says(what)) for at, what in later]
+    return w
+
+
+@pytest.mark.parametrize("main_menu, at", [(False, 2), (False, 12), (False, 43), (True, 7), (True, 43)])
+def test_the_question_gets_a_yes(monkeypatch, main_menu, at):
+    w = asking(monkeypatch, (at, "yes"), main_menu=main_menu)
+    w.box.start_game("/new", "New", "pce")
+    assert w.kind == "game" and "KEY_ESC" not in w.did and not w.stray and Heard.now.closed
+    assert box.Say("tv_asks") in w.said and w.did.count(("launch", "/new")) == 1
+
+
+def test_somebody_closes_the_main_menu_and_then_says_yes(monkeypatch):
+    w = asking(monkeypatch, (2, "no"), (14, "yes"), main_menu=True)
+    w.box.start_game("/new", "New", "pce"); assert w.kind == "game" and not w.stray
+
+
+def test_the_question_gets_a_no(monkeypatch):
+    """and then nothing is tapped any more: Back and Start would open something"""
+    for at in 12, 43:
+        w = asking(monkeypatch, (at, "no"))
+        with pytest.raises(box.Trouble) as e: w.box.start_game("/new", "New", "pce")
+        assert e.value.args[0] == box.Say("no_bios") and w.kind == "menu" and not w.stray and w.clock < at + 9
+
+
+@pytest.mark.parametrize(
+    "main_menu, what", [(False, "no"), (False, "other"), (True, "no"), (True, "other"), (False, None), (True, None)]
+)
+def test_nothing_stays_on_the_tv(monkeypatch, main_menu, what):
+    """a button in the first seconds may have been for the question, for the main menu or for nothing"""
+    w = asking(monkeypatch, *[(2, what)] * bool(what), main_menu=main_menu)
+    with pytest.raises(box.Trouble) as e: w.box.start_game("/new", "New", "pce")
+    assert e.value.args[0] == box.Say("no_bios") and not w.question and not w.main_menu and "KEY_ENTER" not in w.did
+    assert what or 44 < w.clock < 50
+
+
+@pytest.mark.parametrize("what", [None, "other"])
+@pytest.mark.parametrize("main_menu", [False, True])
+@pytest.mark.parametrize("at", [2.5, 3.1, 20])
+def test_the_question_goes_when_the_start_is_cancelled(monkeypatch, main_menu, at, what):
+    w = asking(monkeypatch, *[(2, what)] * bool(what), main_menu=main_menu); w.box.over = lambda: w.clock > at
+    with pytest.raises((box.Over, box.Trouble)): w.box.start_game("/new", "New", "pce")
+    assert not w.question and not w.main_menu and w.clock < at + 12
+
+
+def test_the_keyboard_is_there_before_the_question(monkeypatch):
+    """made only for Start, that would come a second and a half after the look whether somebody has answered"""
+    w = asking(monkeypatch, (5.2, "no"))                # the question is there since 1.8
+    with pytest.raises(box.Trouble): w.box.start_game("/new", "New", "pce")
+    assert w.did.index("keyboard") < w.did.index(("launch", "/new")) and not w.stray and not w.main_menu
+
+
+def test_cancelled_before_the_menu_is_asked(monkeypatch):
+    w = asking(monkeypatch); w.box.over = lambda: "keyboard" in w.did
+    with pytest.raises(box.Closed): w.box.start_game("/new", "New", "pce")
+    assert not [d for d in w.did if d[0] == "launch"] and not w.stray
+
+
+def test_a_yes_that_was_cancelled_is_quit(monkeypatch):
+    w = asking(monkeypatch); w.box.over = lambda: w.clock > 11
+    def yes(): Heard.now.at = w.clock; w.later.append((w.clock + 3, lambda: vars(w).update(kind="game", rom="/new")))
+    w.later = [(10, yes)]
+    with pytest.raises(box.Over): w.box.start_game("/new", "New", "pce")
+    assert w.kind == "menu" and ("hotkeygen", "--send", "exit") in w.did
+
+
+def test_no_question_nothing_new(monkeypatch):
+    w = asking(monkeypatch); w.fails = set()
+    w.box.start_game("/new", "New", "snes")
+    assert w.rom == "/new" and box.Say("tv_asks") not in w.said and not [d for d in w.did if str(d).startswith("KEY")]
+
+
+ASKED = """> pcengine
+MISSING 38179df8f4ac870017db21ebcbf53114 bios/syscard3.pce
+> pcenginecd
+UNTESTED ff1a674273fe3540ccef576376407d1d bios/syscard1.pce
+"""
+
+
+def test_will_it_ask(monkeypatch, tmp_path):
+    f = tmp_path / "es_settings.cfg"; said = []
+    monkeypatch.setattr(box, "run", lambda *a, wait=3: said.append((a, wait)) or ASKED)
+    asks = lambda system: box.asks_for_bios(system, str(f))
+    # a file that it does not know is no reason, nor is one of another system
+    assert asks("pcengine") and not asks("pcenginecd") and not asks("engine")
+    assert said[0] == (("batocera-systems", "--filter", "pcengine"), 4)
+    f.write_text('<string name="ThemeSet" value="x" />'); assert asks("pcengine")
+    f.write_text('<bool name="CheckBiosesAtLaunch" value="false" />'); said.clear()
+    assert not asks("pcengine") and not said            # switched off: nobody has to be asked
+    f.write_text('<bool name="CheckBiosesAtLaunch" value="true" />'); assert asks("pcengine")
+
+
+def test_a_box_that_cannot_tell(monkeypatch, tmp_path):
+    """the program is slow, not there, or says something else: as if there were no question"""
+    def slow(*a, timeout=0, **k): raise box.subprocess.TimeoutExpired(a, timeout)
+    def gone(*a, **k): raise FileNotFoundError()
+    for ends in slow, gone:
+        monkeypatch.setattr(box.subprocess, "run", ends); assert not box.asks_for_bios("pcengine", str(tmp_path / "no"))
+    for text in "", "No system named snes found\n", "No missing bios\n", "MISSING\n":
+        monkeypatch.setattr(box, "run", lambda *a, wait=3: text)
+        assert not box.asks_for_bios("snes", str(tmp_path / "no"))
+
+
+def test_who_answers(monkeypatch):
+    pads, presses = [{"a"}], threading.Semaphore(0)
+    monkeypatch.setattr(box, "controllers", lambda: set(pads[0]))
+    def there(over, only=None):
+        awake = set(pads[0])
+        while not over():
+            if pads[0] - awake or presses.acquire(timeout=0.02): return True
+        return False
+    monkeypatch.setattr(box, "someone_there", there); monkeypatch.setattr(box.Answer, "phone", None)
+    def soon(true):
+        for _ in range(100):
+            if true(): return True
+            box.time.sleep(0.02)
+    a = box.Answer(); assert a.at is None
+    pads[0] = {"a", "b"}; box.time.sleep(0.1); assert a.at is None
+    presses.release(); assert soon(lambda: a.at is not None); a.close()
+    # the phone's pad: one side is none, OK is. An older one is of another question
+    monkeypatch.setattr(box, "look", lambda: box.Place("menu")); monkeypatch.setattr(box.keyboard, "tap", lambda key: None)
+    box.press("ok"); box.time.sleep(0.05); a = box.Answer(); assert a.at is None
+    box.press("left"); assert a.at is None
+    box.press("ok"); assert a.at is not None; a.close()
 
 
 def test_what_batoceras_steam_leaves_behind(monkeypatch, tmp_path):

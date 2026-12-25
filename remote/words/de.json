@@ -182,6 +182,8 @@
   "other_runs": "Etwas anderes läuft",
   "game_stays": "Das Spiel ging nicht zu",
   "game_not": "Das Spiel startete nicht",
+  "tv_asks": "Der TV fragt: BIOS-Dateien fehlen",
+  "no_bios": "Für diese Konsole fehlen BIOS-Dateien",
   "game_back": "Das Spiel ging wieder zu",
   "game_gone": "Das Spiel ist nicht mehr auf der Box",
   "kodi_silent": "Kodi antwortet nicht",

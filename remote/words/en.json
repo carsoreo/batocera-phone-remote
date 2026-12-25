@@ -182,6 +182,8 @@
   "other_runs": "Something else is running",
   "game_stays": "The game did not close",
   "game_not": "The game did not start",
+  "tv_asks": "The TV asks: BIOS files are missing",
+  "no_bios": "BIOS files are missing for this console",
   "game_back": "The game closed again",
   "game_gone": "The game is not on the box any more",
   "kodi_silent": "Kodi does not answer",

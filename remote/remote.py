@@ -424,7 +424,7 @@ class Remote:
         if kind == "game":
             game = self.games.by_id(str(ask.get("id")))
             if not game: raise No(404, error=Say("no_game"))
-            row, work = self.game(game), lambda b: b.start_game(game["path"], game["name"])
+            row, work = self.game(game), lambda b: b.start_game(game["path"], game["name"], game["system"])
         elif kind in ("movie", "show") and self.films():
             # a TV's home screen sends no picture: the phones show one all the same
             id_ = whole(ask.get("id")); facts = {} if ask.get("picture") else known.facts(kind, [id_]).get(id_, {})

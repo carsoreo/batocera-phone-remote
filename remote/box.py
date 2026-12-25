@@ -16,6 +16,7 @@ import urllib.request
 from say import Say
 
 MENU = "http://127.0.0.1:1234"
+MENU_SETTINGS = "/userdata/system/configs/emulationstation/es_settings.cfg"
 KODI_ENTRY = "/userdata/roms/kodi/Kodi.kodi"            # the hidden entry of the games menu that opens Kodi
 ADDONS = "/userdata/system/.kodi/addons/"
 FILMS = "plugin.video.fenlight"                         # the add-on that finds and plays a film
@@ -144,6 +145,20 @@ def menu_free():
     """is the games menu there, with nothing running?"""
     try: return look().kind == "menu" and b"NO GAME" in ask_menu("/runningGame", timeout=3)
     except OSError: return False
+
+
+def asks_for_bios(system, settings=MENU_SETTINGS):
+    """will the menu ask "missing BIOS file(s), launch it anyway?" before a game of this system? It asks this program
+    too, and only a file that is not there counts for it, not one that it does not know. False when nobody can tell"""
+    try:
+        with open(settings, encoding="utf-8", errors="replace") as f:
+            if re.search(r'name="CheckBiosesAtLaunch"\s+value="false"', f.read()): return False
+    except OSError: pass                                # it is on until somebody switches it off
+    ours = False                                        # the word is looked for in all names: "pcengine" has more than one
+    for line in run("batocera-systems", "--filter", system, wait=4).splitlines():
+        if line.startswith(">"): ours = line[1:].strip() == system
+        elif ours and line.startswith("MISSING"): return True
+    return False
 
 
 # ---- Kodi
@@ -372,9 +387,10 @@ def event_number(minor):
     return minor - 64 if minor < 96 else minor
 
 
-def someone_there(over, udev=UDEV):
+def someone_there(over, udev=UDEV, only=None):
     """wait until a controller wakes or a button of one that is awake is pressed. over(): stop waiting. True when
-    somebody is there. Reads beside the programs that have the controllers; takes nothing away from them"""
+    somebody is there. only: the buttons that count. Reads beside the programs that have the controllers; takes
+    nothing away from them"""
     known, files, looked = controllers(udev), {}, 0.0
     try:
         for path in known: _open(files, path)
@@ -389,8 +405,8 @@ def someone_there(over, udev=UDEV):
             for fd in ready:
                 try: data = os.read(fd, EVENT.size * 64)
                 except OSError: data = b""
-                for *_, kind, _, value in EVENT.iter_unpack(data[:len(data) // EVENT.size * EVENT.size]):
-                    if kind == 1 and value == 1: return True
+                for *_, kind, code, value in EVENT.iter_unpack(data[:len(data) // EVENT.size * EVENT.size]):
+                    if kind == 1 and value == 1 and (only is None or code in only): return True
         return False
     finally:
         for path in list(files): _close(files, path)
@@ -404,6 +420,29 @@ def _open(files, path):
 def _close(files, path):
     fd = files.pop(path, None)
     if fd is not None: os.close(fd)
+
+
+class Answer:
+    """hears when somebody answers a question of the games menu, on a controller or on the phone's pad. at: when that
+    was, None before. A press to one side is none, nor is a controller that wakes"""
+    BUTTONS = range(0x120, 0x133)                   # where controllers have OK and Back
+    phone = None                                    # the last OK or Back from a phone
+    def __init__(self):
+        self.began, self.heard, self.over = time.monotonic(), None, threading.Event()
+        threading.Thread(target=self._listen, daemon=True).start()
+
+    def _listen(self):
+        while not self.over.is_set():
+            awake = controllers()
+            if someone_there(self.over.is_set, only=self.BUTTONS) and controllers() <= awake:
+                self.heard = time.monotonic()
+
+    @property
+    def at(self):
+        phone = Answer.phone if Answer.phone and Answer.phone >= self.began else None
+        return max((t for t in (self.heard, phone) if t is not None), default=None)
+
+    def close(self): self.over.set()
 
 
 # ---- volume: the box's own in the menu and in games, Kodi's own in Kodi, as in the quick panel
@@ -458,7 +497,8 @@ class Keyboard:
     KEEP = 300
     def __init__(self): self.lock, self.ui, self.timer = threading.Lock(), None, None
 
-    def tap(self, name):
+    def tap(self, name=None):
+        """without a name it is only made ready: for a key that must not come late"""
         import evdev                                # only the box has it
         with self.lock:
             if not self.ui:
@@ -466,7 +506,7 @@ class Keyboard:
                     {evdev.ecodes.EV_KEY: [evdev.ecodes.ecodes[n] for n in MENU_KEYS.values()]}, name="phone remote"
                 )
                 time.sleep(1.5)                     # the menu has to find it first
-            for down in (1, 0):
+            for down in (1, 0) if name else ():
                 self.ui.write(evdev.ecodes.EV_KEY, evdev.ecodes.ecodes[name], down)
                 self.ui.syn()
                 time.sleep(0.04)
@@ -492,7 +532,9 @@ def press(key):
                 if key == "home"
                 else rpc("Input.ButtonEvent", {"button": KODI_KEYS[key], "keymap": "KB"}) if key in KODI_KEYS else None
             )
-        elif kind == "menu" and key in MENU_KEYS: keyboard.tap(MENU_KEYS[key])
+        elif kind == "menu" and key in MENU_KEYS:
+            if key in ("ok", "back"): Answer.phone = time.monotonic()       # the first tap takes a moment
+            keyboard.tap(MENU_KEYS[key])
     except Silent: pass
 
 
@@ -510,6 +552,10 @@ class Trouble(Exception):
 
 class Over(Exception):
     """cancelled from the phone"""
+
+
+class Closed(Over):
+    """cancelled, and what was asked for cannot come any more"""
 
 
 class Box:
@@ -640,23 +686,61 @@ class Box:
             if not self.until(menu_free, 60): raise Trouble(Say("menu_silent"))
         self.settle(2 if cold else 0.3)                 # its window comes a moment after its answers
 
-    def launch(self, path, there):
+    def launch(self, path, there, asks=False):
         """have the menu start a file. Asked once and never again: a menu that is busy keeps what it was asked, and
         would start the game a second time when it has been quit. It also keeps it while its own main menu is open:
-        Back closes that"""
+        Back closes that. asks: before this one it has a question of its own"""
+        if asks:
+            keyboard.tap()                              # an answer may come within its first moment
+            if self.over(): raise Closed()
         try: ask_menu("/launch", path)
         except OSError: raise Trouble(Say("menu_silent")) from None
+        if asks: return self.asked(there)
         if self.until(there, 7): return True
         if menu_free(): keyboard.tap(MENU_KEYS["back"])
         return self.until(there, 38)
 
-    def start_game(self, path, name):
+    def asked(self, there):
+        """the menu asks on the TV whether to start a game without its BIOS files. That is for somebody in the room to
+        say, there or with the phone's pad: here it only gets a No, which is Back, when nobody does. Nothing tells that
+        the question is there or gone. Start closes the main menu, behind which it waits, and does nothing to the
+        question itself: from then on it is on top, and OK or Back answers it"""
+        self.say(Say("tv_asks"))
+        answer, on_top = Answer(), None                 # since when it is
+        def tap(key):
+            if menu_free() and not there(): keyboard.tap(MENU_KEYS[key])
+        def close():
+            """Back where nothing is open pulls up a list. Start opens the main menu there, and Back closes that"""
+            if on_top and answer.at: return
+            if not on_top: tap("menu")
+            time.sleep(max(0, 1.5 - (time.monotonic() - on_top if on_top else 0)))
+            tap("back")
+        # one of the first seconds may have closed the main menu, and somebody reads the question only now
+        said_no = lambda: answer.at is not None and time.monotonic() - answer.at > (6 if on_top else 15)
+        try:
+            self.until(lambda: there() or answer.at is not None, 3)
+            if answer.at is None: tap("menu"); on_top = time.monotonic()
+            self.until(lambda: there() or said_no(), 42)
+            if answer.at is not None: self.until(lambda: there() or said_no(), 7)      # one of the last moment
+            if there(): return True
+            close()
+        except Over:
+            self.over = lambda: False; self.say(Say("cancelling"))
+            if answer.at is not None and self.until(there, 6): raise            # it was a Yes: to be quit
+            close()
+            raise Closed() from None
+        finally: answer.close()
+        raise Trouble(Say("no_bios"))
+
+    def start_game(self, path, name, system=""):
         if not os.path.exists(path): raise Trouble(Say("game_gone"))
-        self.to_menu(); self.say(Say("starting_it", name=name))
+        self.to_menu(); self.say(starting := Say("starting_it", name=name))
         there = lambda: (at := look()).kind == "game" and os.path.normpath(at.rom) == os.path.normpath(path)
-        try: up = self.launch(path, there)
+        try: up = self.launch(path, there, bool(system) and asks_for_bios(system))
+        except Closed: raise
         except Over: self.cancelled_after(there, lambda: self.quit_game(look()), 25)
         if not up: raise Trouble(Say("game_not"))
+        self.say(starting)
         self.over = lambda: False                       # it is on: from here Stop ends it
         self.settle(6)                                  # a game that cannot start is back in the menu by now
         if not there() and not self.until(there, 4): raise Trouble(Say("game_back"))

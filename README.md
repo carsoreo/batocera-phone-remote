@@ -42,7 +42,7 @@ down.
 1. **On the box**, in a terminal (F1, then Applications > xterm; or from a PC `ssh root@batocera.local`, password
    `linux` unless you changed it):
 
-       curl -fsSL https://github.com/carsoreo/batocera-phone-remote/archive/refs/tags/v1.0.0.tar.gz | tar -xz -C /tmp && python3 /tmp/batocera-phone-remote-1.0.0/install.py --here
+       curl -fsSL https://github.com/carsoreo/batocera-phone-remote/archive/refs/tags/v1.0.1.tar.gz | tar -xz -C /tmp && python3 /tmp/batocera-phone-remote-1.0.1/install.py --here
 
    To open Kodi from the phone, and for movies, put `--kodi-entry` behind it and start the box again once. It says
    the address of the page.
@@ -67,6 +67,7 @@ the line of step 1 again, with `--check` or `--remove` at its end.
 |---|---|
 | the TV cannot show the code | `/userdata/system/services/phone_remote code` in a terminal on the box |
 | the app finds nothing | the address: `/userdata/system/services/phone_remote address`. Some routers keep Wi-Fi devices apart ("client isolation"): switch that off |
+| the phone says "The TV asks: BIOS files are missing" | say Yes or No on the TV, with a controller or with the pad under Remote. Many games run without them. Batocera stops asking in its menu: Game Settings > Check BIOS files before running a game |
 | the box has a new address | the app finds it again by itself and stays let in |
 | port 8096 is taken (Jellyfin has it too), or there are two boxes | the settings `port` and `name`, see below |
 | no movies are found | they need Kodi, `--kodi-entry`, the add-on Fen Light (`plugin.video.fenlight`) and a TMDb key in it. The add-on comes with a key of its makers; put one of your own into its settings, which TMDB gives out for free. `/var/run/phone_remote.log` says so once. With other film add-ons the page opens Kodi and has its arrows and typing, but cannot find films |
@@ -230,7 +231,7 @@ phone takes it:
 |---|---|
 | Batocera 42 on a small office PC (Intel i5-6500T), in daily use | all of the page: games started, and quit on 19 systems; films and episodes with a changed build of Fen Light, not with the one that its authors publish; Ready, with a stand-in controller; Kodi opened and closed |
 | Batocera 43 | nothing: only its source was read |
-| Batocera 44 in a virtual machine | the install, a phone let in, a game started and quit, Kodi opened and closed. No TV and no films |
+| Batocera 44 in a virtual machine | the install line on a new box, a phone let in, a game started and quit, Yes and No to its question about BIOS files, Kodi opened, `--remove`. No TV and no films |
 | TV: a TCL with Google TV | on and off, volume, mute, arrows, Home, Back, typing, HDMI 1. It does nothing at the keys for HDMI, so its address is used |
 | TVs of Sony, Philips, Xiaomi and Hisense | nothing: the addresses of their inputs are what others have found |
 | Phone: Android | the page in Chrome, and the app 1.2 on a real phone. The app 1.5 only in the Android emulator, 14 and 17: the lock screen too |

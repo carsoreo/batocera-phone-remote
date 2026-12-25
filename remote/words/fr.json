@@ -182,6 +182,8 @@
   "other_runs": "Autre chose est en cours",
   "game_stays": "Le jeu ne s'est pas fermé",
   "game_not": "Le jeu n'a pas démarré",
+  "tv_asks": "La TV demande : fichiers BIOS manquants",
+  "no_bios": "Il manque des fichiers BIOS pour cette console",
   "game_back": "Le jeu s'est refermé",
   "game_gone": "Le jeu n'est plus sur la box",
   "kodi_silent": "Kodi ne répond pas",
