@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the controls on the lock screen. Where the page has a word for the same thing, it is that one: remote/words/ -->
+<resources>
+    <string name="controls">Pantalla de bloqueo</string>
+    <string name="controls_ask">¿Botones en la pantalla de bloqueo?</string>
+    <string name="controls_on">Pantalla de bloqueo: sí</string>
+    <string name="controls_off">Pantalla de bloqueo: no</string>
+    <string name="yes">Sí</string>
+    <string name="no">No</string>
+    <string name="play">Iniciar</string>
+    <string name="pause">Pausar</string>
+    <string name="quit">Salir</string>
+    <string name="quit_it">¿Salir de %1$s?</string>
+    <string name="press_again">Pulsa otra vez</string>
+    <string name="unlock">Desbloquea para salir</string>
+    <string name="playing">En marcha</string>
+    <string name="starting">Iniciando</string>
+    <string name="nothing">No hay nada en marcha</string>
+    <string name="back">Retroceder 10 segundos</string>
+    <string name="on">Avanzar 30 segundos</string>
+</resources>

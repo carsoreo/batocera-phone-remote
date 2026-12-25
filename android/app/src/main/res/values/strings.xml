@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="silent">The box does not answer</string>
+    <string name="home_only">Only on the home Wi-Fi</string>
+    <string name="again">Try again</string>
+    <string name="another">Another box</string>
+    <string name="which">Which box?</string>
+    <string name="none">No box found</string>
+    <string name="address">Address</string>
+    <string name="connect">Connect</string>
+    <string name="search">Search again</string>
+    <string name="nobody">No answer there</string>
+    <string name="not_home">Not a home address</string>
+    <string name="stranger">This box does not know this phone</string>
+    <string name="old_box">This box needs its update first</string>
+</resources>

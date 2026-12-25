@@ -1,0 +1,13 @@
+state/
+__pycache__/
+tests/real/
+.pytest_cache/
+*.new
+android/.gradle/
+android/**/build/
+android/local.properties
+android/.kotlin/
+*.apk
+android/signing.properties
+*.jks
+*.keystore

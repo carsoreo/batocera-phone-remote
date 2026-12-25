@@ -1,0 +1,51 @@
+plugins { id 'com.android.application' }
+
+// Which key signs a release says android/signing.properties, which is on one computer and not in the repository. See "As an app" in README.md
+def key = new Properties()
+def keyFile = rootProject.file('signing.properties')
+if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
+
+android {
+    namespace 'com.carsoreo.batoceraphone'
+    compileSdk 34
+
+    defaultConfig {
+        minSdk 26
+        targetSdk 34
+        versionCode 6
+        versionName '1.5'
+    }
+
+    signingConfigs {
+        if (keyFile.exists()) own {
+            storeFile file(key.storeFile)
+            storePassword key.storePassword
+            keyAlias key.keyAlias
+            keyPassword key.keyPassword
+        }
+    }
+
+    buildTypes {
+        // without a key of your own it is built all the same, and not signed: a phone does not take that one
+        release {
+            resValue 'string', 'also', ''
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            signingConfig signingConfigs.findByName('own')
+        }
+        // also finds tests/demo.py on this computer, as a virtual phone sees it
+        debug {
+            applicationIdSuffix '.demo'
+            resValue 'string', 'also', '10.0.2.2:8197'
+        }
+    }
+
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+// for the tests on this computer only: nothing of it is in the app
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}

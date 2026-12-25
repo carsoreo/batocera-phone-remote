@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- the controls on the lock screen: only the first is asked for, by Android, when somebody switches them on -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
+    <!-- Android wants one of these for a service that works with a device in the network. No use is made of it -->
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/>
+    <application
+        android:label="Batocera remote"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/App"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/transfer"
+        android:networkSecurityConfig="@xml/network"
+        tools:targetApi="31">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.NOTIFICATION_PREFERENCES"/>
+            </intent-filter>
+        </activity>
+        <!-- only Android itself gets in: MediaRoute2ProviderService answers nobody else. Route switches it on -->
+        <service android:name=".Route" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.media.MediaRoute2ProviderService"/>
+                <category android:name="android.media.MediaRoute2ProviderService.SELF_SCAN_ONLY"/>
+            </intent-filter>
+        </service>
+        <service android:name=".Watch" android:exported="false" android:foregroundServiceType="connectedDevice"/>
+    </application>
+</manifest>

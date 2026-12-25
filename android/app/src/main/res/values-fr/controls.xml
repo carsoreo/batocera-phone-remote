@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the controls on the lock screen. Where the page has a word for the same thing, it is that one: remote/words/ -->
+<resources>
+    <string name="controls">Écran verrouillé</string>
+    <string name="controls_ask">Commandes sur l\'écran verrouillé ?</string>
+    <string name="controls_on">Écran verrouillé : oui</string>
+    <string name="controls_off">Écran verrouillé : non</string>
+    <string name="yes">Oui</string>
+    <string name="no">Non</string>
+    <string name="play">Lancer</string>
+    <string name="pause">Pause</string>
+    <string name="quit">Quitter</string>
+    <string name="quit_it">Quitter %1$s ?</string>
+    <string name="press_again">Appuyez encore</string>
+    <string name="unlock">Déverrouillez pour quitter</string>
+    <string name="playing">En cours</string>
+    <string name="starting">Démarrage</string>
+    <string name="nothing">Rien en cours</string>
+    <string name="back">Reculer de 10 secondes</string>
+    <string name="on">Avancer de 30 secondes</string>
+</resources>

@@ -1,0 +1,31 @@
+name: Something does not work
+description: The page, the app, a game that does not start, the TV
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened?
+      description: The words that the page showed help most.
+    validations: { required: true }
+  - type: input
+    id: batocera
+    attributes:
+      label: Batocera version and PC
+      placeholder: "42, x86_64 (main menu > Information)"
+    validations: { required: true }
+  - type: dropdown
+    id: phone
+    attributes:
+      label: Where do you use the page?
+      options: [The Android app, A browser on Android, An iPhone or iPad, A computer]
+  - type: input
+    id: tv
+    attributes:
+      label: TV, when it is about the TV
+      placeholder: "maker and model, which HDMI input, and which of the ways worked"
+  - type: textarea
+    id: check
+    attributes:
+      label: What the box says
+      description: "On the box: `cat /var/run/phone_remote.log`, and `python3 install.py --here --check` in the folder that you installed from. Never a code, and nothing out of the folder `state`: the passes of your phones and your TV are in it."
+      render: text

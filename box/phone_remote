@@ -1,0 +1,22 @@
+#!/bin/bash
+# Batocera service: the phone remote, a page for phones at home that starts a game or a film by name (home network only)
+# phone_remote code: a code for a new phone, when the TV cannot show one
+# phone_remote settings: what can be chosen; phone_remote set <key> <value>
+P=/userdata/system/remote/remote.py LOG=/var/run/phone_remote.log
+case "$1" in
+start)
+    pgrep -f "[r]emote/remote.py serve" >/dev/null && exit 0
+    # nothing of it holds the line of who started it
+    ( while :; do
+        python3 -I $P serve
+        sleep 10
+        [ $(stat -c %s $LOG) -lt 100000 ] || : >$LOG
+    done ) </dev/null >>$LOG 2>&1 & ;;
+stop)
+    for p in $(pgrep -f "services/phone_remote start"); do [ $p = $$ ] || kill $p; done
+    pkill -f "[r]emote/remote.py serve"
+    rm -f /etc/avahi/services/batocera-phone.service ;;
+status) pgrep -f "[r]emote/remote.py serve" >/dev/null && echo on || echo off ;;
+code|address|phones|forget|forget-tv|settings|set) exec python3 -I $P "$@" ;;
+esac
+exit 0

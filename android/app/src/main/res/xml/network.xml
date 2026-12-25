@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the box has no https at home, and which address it has is not known here. Android cannot say "only at home" in this file:
+     MainActivity and Boxes do, they speak to home addresses only, and nothing on the page is fetched without https from anywhere but the box -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true"/>
+</network-security-config>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the controls on the lock screen. Where the page has a word for the same thing, it is that one: remote/words/ -->
+<resources>
+    <string name="controls">Sperrbildschirm</string>
+    <string name="controls_ask">Tasten auf dem Sperrbildschirm?</string>
+    <string name="controls_on">Sperrbildschirm: an</string>
+    <string name="controls_off">Sperrbildschirm: aus</string>
+    <string name="yes">Ja</string>
+    <string name="no">Nein</string>
+    <string name="play">Starten</string>
+    <string name="pause">Pause</string>
+    <string name="quit">Beenden</string>
+    <string name="quit_it">%1$s beenden?</string>
+    <string name="press_again">Nochmal drücken</string>
+    <string name="unlock">Zum Beenden entsperren</string>
+    <string name="playing">Läuft</string>
+    <string name="starting">Startet</string>
+    <string name="nothing">Es läuft nichts</string>
+    <string name="back">10 Sekunden zurück</string>
+    <string name="on">30 Sekunden vor</string>
+</resources>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="page">#0F1110</color>
+    <color name="card">#171918</color>
+    <color name="line">#2A2D2B</color>
+    <color name="green">#187542</color>
+    <color name="text">#F3F1EA</color>
+    <color name="dim">#B9B7AF</color>
+    <style name="App" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/page</item>
+        <item name="android:colorBackground">@color/card</item>
+        <item name="android:statusBarColor">@color/page</item>
+        <item name="android:navigationBarColor">@color/card</item>
+        <item name="android:colorAccent">#2FA866</item>
+        <item name="android:alertDialogTheme">@style/Question</item>
+    </style>
+    <!-- a question looks as the page's do -->
+    <style name="Question" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/sheet</item>
+        <item name="android:colorAccent">#2FA866</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:buttonBarButtonStyle">@style/Answer</item>
+    </style>
+    <style name="Answer" parent="android:Widget.Material.Button.Borderless.Colored">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+</resources>

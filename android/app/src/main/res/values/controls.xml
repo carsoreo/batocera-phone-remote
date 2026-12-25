@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the controls on the lock screen. Where the page has a word for the same thing, it is that one: remote/words/ -->
+<resources>
+    <string name="controls">Lock screen</string>
+    <string name="controls_ask">Controls on the lock screen?</string>
+    <string name="controls_on">Lock screen: on</string>
+    <string name="controls_off">Lock screen: off</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="quit">Quit game</string>
+    <string name="quit_it">Quit %1$s?</string>
+    <string name="press_again">Press again</string>
+    <string name="unlock">Unlock to quit</string>
+    <string name="playing">Playing</string>
+    <string name="starting">Starting</string>
+    <string name="nothing">Nothing is on</string>
+    <string name="back">Back 10 seconds</string>
+    <string name="on">Forward 30 seconds</string>
+</resources>

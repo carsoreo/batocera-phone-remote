@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="silent">La caja no responde</string>
+    <string name="home_only">Solo en el wifi de casa</string>
+    <string name="again">Reintentar</string>
+    <string name="another">Otra caja</string>
+    <string name="which">¿Qué caja?</string>
+    <string name="none">No se encontró ninguna</string>
+    <string name="address">Dirección</string>
+    <string name="connect">Conectar</string>
+    <string name="search">Buscar otra vez</string>
+    <string name="nobody">Ahí no responde nadie</string>
+    <string name="not_home">No es una dirección de casa</string>
+    <string name="stranger">Esta caja no conoce este móvil</string>
+    <string name="old_box">Esta caja necesita antes su actualización</string>
+</resources>

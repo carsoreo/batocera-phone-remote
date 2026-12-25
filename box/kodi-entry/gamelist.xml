@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<gameList>
+	<game>
+		<path>./Kodi.kodi</path>
+		<name>Kodi</name>
+		<hidden>true</hidden>
+	</game>
+</gameList>

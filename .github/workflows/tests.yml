@@ -1,0 +1,46 @@
+name: tests
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**/*.png", "docs/**/*.jpg", "docs/**/*.webp", "docs/**/*.gif", "CHANGELOG.md", "LICENSE"]
+  pull_request:
+    paths-ignore: ["docs/**/*.png", "docs/**/*.jpg", "docs/**/*.webp", "docs/**/*.gif", "CHANGELOG.md", "LICENSE"]
+# a newer push to the same branch makes the older run useless
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  box:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      # cryptography is on every Batocera; androidtvremote2 reads what we write to a TV
+      - run: pip install pytest cryptography androidtvremote2
+      - run: python -m pytest -q tests
+      - run: bash -n box/phone_remote && sh -n box/kodi-entry/kodi-entry.sh
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test --test-force-exit tests/page.test.js
+      # a real browser, for the fingers
+      - run: npm install -g playwright && playwright install --with-deps chromium
+      - run: node tests/touch.mjs
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      # not signed: the key is on nobody's server
+      - run: ./gradlew testDebugUnitTest assembleDebug assembleRelease
+        working-directory: android

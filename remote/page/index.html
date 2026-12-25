@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0F1110">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Batocera remote">
+<title>Batocera remote</title>
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="manifest" href="/manifest.json">
+<link rel="stylesheet" href="/page.css">
+<link rel="stylesheet" href="/theme.css">
+<script src="/words.js" defer></script>
+<script src="/page.js" defer></script>
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-clear" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m0-11-11 11"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 4v7M7.5 6.8a7 7 0 1 0 9 0"/></symbol>
+  <symbol id="i-power-off" viewBox="0 0 24 24"><path d="M12 4v7M7.5 6.8a7 7 0 1 0 9 0"/><path class="gap" d="M4.5 4 20 20.5"/><path d="M4.5 4 20 20.5"/></symbol>
+  <symbol id="i-power-gone" viewBox="0 0 24 24"><path d="M7 7.2a7 7 0 1 0 10 0M9.9 6.6a2.1 2.1 0 1 1 3.2 1.8c-.8.5-1.1.9-1.1 1.8M12 13.4v.01"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6"/><path d="M12 6V3.4M12 20.6V18M6 12H3.4M20.6 12H18M7.8 7.8 5.9 5.9M18.1 18.1l-1.9-1.9M7.8 16.2l-1.9 1.9M18.1 5.9l-1.9 1.9"/></symbol>
+  <symbol id="i-remote" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="3"/><circle cx="12" cy="9" r="2"/><path d="M11 15h2"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 14.5 6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 6 4.5 10.5 9 15M5 10.5h9a5 5 0 0 1 0 9h-3"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m4 11.5 8-7 8 7M6.5 10v9h11v-9"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 10v4h3l4.5 4V6L7 10zM16 9.5l5 5m0-5-5 5"/></symbol>
+  <symbol id="i-playpause" viewBox="0 0 24 24"><path d="M5 6v12l8-6zM16.5 6.5v11M20 6.5v11"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-louder" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-quieter" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5.5 12.5 4.5 4.5 8.5-10"/></symbol>
+  <symbol id="i-game" viewBox="0 0 24 24"><path d="M7.5 7h9a4.6 4.6 0 0 1 4.5 3.7l.8 4.1a2.4 2.4 0 0 1-4.3 1.9L16 14.8H8l-1.5 1.9a2.4 2.4 0 0 1-4.3-1.9l.8-4.1A4.6 4.6 0 0 1 7.5 7zM8.5 9.5v3M7 11h3M15.5 11h.01"/></symbol>
+  <symbol id="i-movie" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8.5 5v14M15.5 5v14M4 9.7h4.5M4 14.3h4.5M15.5 9.7H20M15.5 14.3H20"/></symbol>
+  <symbol id="i-show" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8.5 20.5h7"/></symbol>
+</svg>
+
+<main id="remote" hidden>
+  <form id="ask" role="search" autocomplete="off">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input id="q" type="text" inputmode="search" enterkeyhint="search" data-w-hint="find" data-w-label="find" maxlength="120" autocapitalize="off" spellcheck="false">
+    <button id="clear" type="button" data-w-label="clear" hidden><svg class="icon"><use href="#i-clear"/></svg></button>
+    <button id="to-sift" type="button" data-w-label="filter" aria-haspopup="dialog"><svg class="icon"><use href="#i-filter"/></svg></button>
+  </form>
+  <button id="sifted" type="button" hidden><span id="sifted-says"></span><svg class="icon" aria-hidden="true"><use href="#i-clear"/></svg></button>
+  <p id="heard" class="heard" role="status"></p>
+  <div id="found"></div>
+  <!-- the app puts a line of its own after these two, by their ids: they stay -->
+  <button id="to-look" class="more" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span data-w="settings"></span></button>
+  <button id="to-input" class="more" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-show"/></svg><span data-w="input"></span></button>
+  <p id="tmdb" hidden><img src="/tmdb.svg" width="92" height="12" alt="TMDB">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+</main>
+
+<main id="pad" hidden>
+  <div id="head">
+    <div id="who" role="group" data-w-label="remote_for">
+      <button type="button" data-to="tv" aria-pressed="true" data-w="tv"></button>
+      <button type="button" data-to="box" aria-pressed="false">Batocera</button>
+    </div>
+    <button type="button" id="power" data-w-label="power" aria-pressed="false" disabled><svg class="icon"><use id="power-icon" href="#i-power"/></svg></button>
+  </div>
+
+  <div id="meet" class="let-in" hidden>
+    <svg class="icon" aria-hidden="true"><use href="#i-show"/></svg>
+    <p id="tv-wrong" role="alert"></p>
+    <form id="tv-enter" hidden>
+      <label for="tv-code" data-w="tv_code"></label>
+      <input id="tv-code" type="text" enterkeyhint="go" data-w-label="tv_code" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false">
+      <button class="go" data-w="go_on"></button>
+    </form>
+    <button type="button" id="tv-ask" class="go" data-w="connect_tv"></button>
+  </div>
+
+  <div id="hands">
+    <p id="pad-says" role="status"></p>
+    <div id="cross">
+      <button type="button" data-key="up" data-w-label="up"><svg class="icon"><use href="#i-up"/></svg></button>
+      <button type="button" data-key="left" data-w-label="left"><svg class="icon"><use href="#i-left"/></svg></button>
+      <button type="button" data-key="ok" data-w="ok"></button>
+      <button type="button" data-key="right" data-w-label="right"><svg class="icon"><use href="#i-right"/></svg></button>
+      <button type="button" data-key="down" data-w-label="down"><svg class="icon"><use href="#i-down"/></svg></button>
+    </div>
+    <div id="ways">
+      <button type="button" data-key="back" data-w-label="back"><svg class="icon"><use href="#i-back"/></svg></button>
+      <button type="button" data-key="home" data-w-label="home"><svg class="icon"><use href="#i-home"/></svg></button>
+      <button type="button" data-key="menu" data-w-label="menu"><svg class="icon"><use href="#i-menu"/></svg></button>
+      <button type="button" data-key="play" data-w-label="play_pause"><svg class="icon"><use href="#i-playpause"/></svg></button>
+    </div>
+    <div id="places">
+      <button type="button" id="to-hdmi" data-key="input" data-for="tv">HDMI 1</button>
+      <button type="button" id="to-kodi" data-go="kodi">Kodi</button>
+      <button type="button" data-go="menu_open" data-w="games"></button>
+    </div>
+    <form id="write" autocomplete="off">
+      <input id="words" type="text" enterkeyhint="send" maxlength="200" data-w-hint="type_tv" data-w-label="type_tv" autocapitalize="off">
+      <button id="send" data-w-label="send"><svg class="icon"><use href="#i-send"/></svg></button>
+    </form>
+  </div>
+</main>
+
+<main id="new" class="let-in" hidden>
+  <img src="/icon.png" width="88" height="88" alt="">
+  <h1>Batocera remote</h1>
+  <p id="wrong" role="alert"></p>
+  <form id="enter" hidden>
+    <label for="code" data-w="code"></label>
+    <input id="code" type="text" enterkeyhint="go" data-w-label="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="9" autocomplete="one-time-code">
+    <button class="go" data-w="go_on"></button>
+  </form>
+  <button id="allow" class="go" type="button" data-w="show_code"></button>
+  <p id="by-hand" hidden><span data-w="by_hand"></span><code></code></p>
+</main>
+
+<footer id="foot" hidden>
+<div id="bar">
+  <div id="line">
+    <div id="says" role="status"><strong id="what"></strong><span id="how"></span></div>
+    <button type="button" id="cancel" hidden data-w-label="cancel"><svg class="icon" aria-hidden="true"><use href="#i-clear"/></svg><span data-w="cancel"></span></button>
+  </div>
+  <div id="keys">
+    <button type="button" id="quieter" data-w-label="quieter"><svg class="icon"><use href="#i-quieter"/></svg></button>
+    <button type="button" id="mute" data-w-label="mute" aria-pressed="false"><svg class="icon"><use href="#i-mute"/></svg></button>
+    <button type="button" id="louder" data-w-label="louder"><svg class="icon"><use href="#i-louder"/></svg></button>
+    <button type="button" id="pause" data-w-label="pause"><svg class="icon"><use id="pause-icon" href="#i-pause"/></svg></button>
+    <button type="button" id="stop" data-w="stop"></button>
+  </div>
+</div>
+<nav>
+  <button type="button" id="to-find" aria-current="page"><svg class="icon"><use href="#i-search"/></svg><span class="tab"><span data-w="search"></span><i aria-hidden="true" data-w="search"></i></span></button>
+  <button type="button" id="to-pad"><svg class="icon"><use href="#i-remote"/></svg><span class="tab"><span data-w="remote"></span><i aria-hidden="true" data-w="remote"></i></span></button>
+</nav>
+</footer>
+
+<dialog id="sheet" aria-labelledby="name">
+  <div id="top">
+    <div id="poster"></div>
+    <div><h2 id="name"></h2><p id="under"></p></div>
+  </div>
+  <div id="episode" hidden>
+    <label class="pick"><span data-w="season"></span><select id="season" disabled></select><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></label>
+    <label class="pick"><span data-w="episode"></span><select id="number" disabled></select><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></label>
+  </div>
+  <p id="on" hidden></p>
+  <p id="trouble" role="alert"></p>
+  <div class="choose">
+    <button type="button" id="play" class="go" data-w="play"></button>
+    <button type="button" id="ready" data-w="ready"></button>
+  </div>
+</dialog>
+
+<dialog id="sift" aria-labelledby="sift-title">
+  <h2 id="sift-title" data-w="filter"></h2>
+  <div id="kinds" class="tiles" role="group" aria-labelledby="sift-title">
+    <button type="button" data-kind="game" data-w="games"></button>
+    <button type="button" data-kind="movie" data-w="movies"></button>
+    <button type="button" data-kind="show" data-w="shows"></button>
+  </div>
+  <div id="sieves">
+    <div id="of-games">
+      <p id="players-title" data-w="players"></p>
+      <div id="players" class="tiles" role="group" aria-labelledby="players-title">
+        <button type="button" data-players="2">2</button>
+        <button type="button" data-players="3">3</button>
+        <button type="button" data-players="4">4</button>
+        <button type="button" data-players="5">5+</button>
+      </div>
+      <label class="pick"><span data-w="console"></span><select id="console"></select><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></label>
+      <div class="tiles"><button type="button" id="never-played" data-w="never_played"></button></div>
+    </div>
+    <div id="of-films">
+      <label class="pick"><span data-w="year"></span><select id="decade"></select><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></label>
+      <div class="tiles"><button type="button" id="unwatched" data-w="unwatched"></button><button type="button" id="short" data-w="short"></button></div>
+    </div>
+  </div>
+  <div class="choose">
+    <button type="button" id="sift-show" class="go" data-w="show_it"></button>
+    <button type="button" id="sift-clear" data-w="clear"></button>
+  </div>
+</dialog>
+
+<dialog id="look" aria-labelledby="look-title">
+  <h2 id="look-title" data-w="color"></h2>
+  <p id="look-name"></p>
+  <div id="dots" role="group" aria-labelledby="look-title"></div>
+  <p id="look-says" role="status"></p>
+</dialog>
+
+<dialog id="input" aria-labelledby="input-title">
+  <h2 id="input-title" data-w="input"></h2>
+  <p id="input-says" role="status"></p>
+  <div id="ports" role="group" aria-labelledby="input-title">
+    <button type="button" data-port="1">HDMI 1</button>
+    <button type="button" data-port="2">HDMI 2</button>
+    <button type="button" data-port="3">HDMI 3</button>
+    <button type="button" data-port="4">HDMI 4</button>
+  </div>
+  <div id="right" class="choose">
+    <button type="button" id="right-yes" class="go" disabled data-w="yes"></button>
+    <button type="button" id="right-no" disabled data-w="no"></button>
+  </div>
+</dialog>
+
+<dialog id="sure" aria-labelledby="sure-what">
+  <h2 id="sure-what"></h2>
+  <div class="choose">
+    <button type="button" id="sure-yes" class="go"></button>
+    <button type="button" id="sure-no" data-w="cancel"></button>
+  </div>
+</dialog>
+
+<dialog id="call" aria-labelledby="call-title">
+  <form id="calls" autocomplete="off">
+    <div id="call-top">
+      <h2 id="call-title" tabindex="-1" data-w="line_name"></h2>
+      <button type="button" id="call-forget" hidden data-w="forget_yes"></button>
+    </div>
+    <input id="called" type="text" maxlength="40" enterkeyhint="done" data-w-label="line_name" spellcheck="false">
+    <div class="choose">
+      <button class="go" data-w="save"></button>
+      <button type="button" id="call-no" data-w="cancel"></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="phones" aria-labelledby="phones-title">
+  <h2 id="phones-title" tabindex="-1" autofocus data-w="phones"></h2>
+  <p id="phones-says" role="status"></p>
+  <div id="let-in" class="group"></div>
+</dialog>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <div id="settings-top">
+    <h2 id="settings-title" tabindex="-1" autofocus data-w="settings"></h2>
+    <button type="button" id="settings-close" data-w-label="close"><svg class="icon"><use href="#i-clear"/></svg></button>
+    <p id="settings-says" role="status"></p>
+  </div>
+  <div id="lines" aria-busy="true"></div>
+</dialog>
+</body>
+</html>

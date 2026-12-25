@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="silent">Die Box antwortet nicht</string>
+    <string name="home_only">Nur im WLAN zu Hause</string>
+    <string name="again">Nochmal versuchen</string>
+    <string name="another">Andere Box</string>
+    <string name="which">Welche Box?</string>
+    <string name="none">Keine Box gefunden</string>
+    <string name="address">Adresse</string>
+    <string name="connect">Verbinden</string>
+    <string name="search">Nochmal suchen</string>
+    <string name="nobody">Dort antwortet niemand</string>
+    <string name="not_home">Keine Adresse zu Hause</string>
+    <string name="stranger">Diese Box kennt dieses Handy nicht</string>
+    <string name="old_box">Diese Box braucht erst ihr Update</string>
+</resources>
