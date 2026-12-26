@@ -122,6 +122,8 @@ class Kodi:
                 with contextlib.suppress(OSError): c.sendall(said[:half]); time.sleep(.01); c.sendall(said[half:])
 
     def end(self):
+        # on Linux a door that somebody waits at stays open after close(), and lets one more in
+        with contextlib.suppress(OSError): self.door.shutdown(socket.SHUT_RDWR)
         self.door.close()
         for c in self.lines:
             with contextlib.suppress(OSError): c.shutdown(socket.SHUT_RDWR)

@@ -1,6 +1,6 @@
 """A TV that is not there: the TV's side of the remote service. With the package androidtvremote2 (pip) every message
 goes through its message descriptions, so what we write is checked by somebody else's reading of the protocol"""
-import hashlib, socket, ssl, threading, time
+import contextlib, hashlib, socket, ssl, threading, time
 import tv
 
 try: from androidtvremote2 import polo_pb2 as polo, remotemessage_pb2 as remote_pb
@@ -91,5 +91,7 @@ class StandIn:
             elif 9 in said: self.got.append("pong")
 
     def ping(self): self.lines[-1].send((8, ((1, 5), (2, 1))))
-    def hang_up(self): self.lines[-1].s.shutdown(socket.SHUT_RDWR); self.lines[-1].close()
+    def hang_up(self):
+        with contextlib.suppress(OSError): self.lines[-1].s.shutdown(socket.SHUT_RDWR)          # the other side may have been first
+        self.lines[-1].close()
     def close(self): [d.close() for d in self.doors]
