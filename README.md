@@ -42,7 +42,7 @@ down.
 1. **On the box**, in a terminal (F1, then Applications > xterm; or from a PC `ssh root@batocera.local`, password
    `linux` unless you changed it):
 
-       curl -fsSL https://github.com/carsoreo/batocera-phone-remote/archive/refs/tags/v1.0.2.tar.gz | tar -xz -C /tmp && python3 /tmp/batocera-phone-remote-1.0.2/install.py --here
+       curl -fsSL https://github.com/carsoreo/batocera-phone-remote/archive/refs/tags/v1.0.3.tar.gz | tar -xz -C /tmp && python3 /tmp/batocera-phone-remote-1.0.3/install.py --here
 
    To open Kodi from the phone, and for movies, put `--kodi-entry` behind it and start the box again once. It says
    the address of the page.

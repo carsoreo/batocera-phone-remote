@@ -1125,3 +1125,52 @@ test('after the filter nothing moves until the first list is there', async () =>
   assert.deepEqual([p.$('sifted').hidden, p.$('found').classList.old], [true, false]);
   p.document.hidden = true;
 });
+test('an older answer for the first page that comes last does not replace the newer one', async () => {
+  const of = name => answer({ recent: [{ kind: 'game', id: name, name, under: '' }] });
+  let first = true, asked = [];
+  const p = page(url => {
+    if (!url.includes('recent')) return answer({ now: menu, job: null });
+    asked.push(url);
+    return first ? of('Zelda') : asked.length % 2 ? rest(80).then(() => of('Zelda')) : of('Tetris');
+  });
+  await rest(20);
+  first = false; asked.length = 0;
+  // the phone was woken, and something was started before the list was there
+  const woken = p.run('opened = true; recent()'), started = p.run('recent()');
+  await started; await woken;
+  assert.match(p.run('stood'), /Tetris/);
+  // the older one asked for new phones, and that is asked again
+  assert.equal(p.run('opened'), true);
+  p.document.hidden = true;
+});
+test('a TV that does not answer does not hold up the keys for the box', async () => {
+  const sent = [];
+  const p = page((url, how) => {
+    if (!how.body) return answer(url.includes('recent') ? { recent: [] } : { now: menu, job: null, tv: { paired: true, there: false } });
+    const body = JSON.parse(how.body); sent.push(body.to || body.what);
+    return body.to === 'tv' ? rest(200).then(() => answer({ error: 'The TV does not answer' }, 502)) : answer({ volume: 40 });
+  });
+  await rest(20);
+  p.run("press('tv', 'louder'); press('tv', 'louder'); press('tv', 'louder', {}, true); press('box', 'up'); press('box', 'up')");
+  await rest(100);
+  assert.deepEqual(sent, ['tv', 'box', 'box']);
+  // to the TV itself still one after the other
+  await rest(250); assert.deepEqual(sent, ['tv', 'box', 'box', 'tv']);
+  p.document.hidden = true;
+});
+test('Stop that is tapped twice is said once: the second one is not told that something is starting', async () => {
+  let sent = 0;
+  const film = { place: 'kodi', name: 'Dune', key: 'film:Dune', paused: false };
+  const p = page((url, how) => {
+    if (url.includes('recent')) return answer({ recent: [] });
+    if (!how.body) return answer({ now: film, job: null });
+    return ++sent > 1 ? rest(20).then(() => answer({ error: 'Still starting' }, 423))
+      : rest(10).then(() => answer({ now: film, job: { name: 'Dune', text: 'Stopping', state: 'working', age: 0 } }));
+  });
+  await rest(20);
+  // a button that is grey takes no tap
+  for (let i = 0; i < 2; i++) if (!p.$('stop').disabled) p.$('stop').onclick();
+  await rest(60);
+  assert.deepEqual([sent, p.$('how').textContent], [1, 'Stopping']);
+  p.document.hidden = true;
+});

@@ -17,6 +17,6 @@ stop)
     pkill -f "[r]emote/remote.py serve"
     rm -f /etc/avahi/services/batocera-phone.service ;;
 status) pgrep -f "[r]emote/remote.py serve" >/dev/null && echo on || echo off ;;
-code|address|phones|forget|forget-tv|settings|set) exec python3 -I $P "$@" ;;
+code|address|phones|forget|tv|forget-tv|settings|set) exec python3 -I $P "$@" ;;
 esac
 exit 0

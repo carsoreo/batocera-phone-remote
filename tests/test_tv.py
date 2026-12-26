@@ -192,6 +192,19 @@ def test_an_old_on_is_not_believed(it):
     assert t.switch(True) and set_.on and set_.got == [26]
 
 
+def test_a_key_is_not_given_to_a_line_that_says_nothing(it):
+    """the TV's Wi-Fi is gone and nobody was told: what is sent then comes all at once when it is back"""
+    set_, t = it; set_.on = True; pair(set_, t); wait(lambda: t.state().get("there"))
+    # late, but there: the line stays
+    t.heard = time.monotonic() - 10.5; first = t.line; t.press("up"); wait(lambda: set_.got); assert set_.got == [19] and t.line is first; set_.got.clear()
+    doors, t.heard, t.ports = t.ports, -99, (1, 1)
+    with pytest.raises(tv.NoTv): t.press("louder")
+    t.ports = doors; time.sleep(.3); assert set_.got == []
+    # it is back, or it only was late: a new line, and one press is one
+    wait(lambda: t.state().get("there")); t.heard = -99; second = t.line
+    t.press("louder"); wait(lambda: set_.got); time.sleep(.2); assert set_.got == [24] and t.line not in (first, second)
+
+
 def test_cancelled_before_it_came_on(it):
     set_, t = it
     pair(set_, t)

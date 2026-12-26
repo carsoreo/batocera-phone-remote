@@ -22,6 +22,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 SYSTEM = "/userdata/system"
 TO = SYSTEM + "/remote"
+LIST = SYSTEM + "/phone-remote.new-files"        # what is on its way, for as long as it is
 ROM = "/userdata/roms/kodi"                     # the hidden system of the games menu that opens Kodi
 SERVICE = SYSTEM + "/services/phone_remote"
 MENU = SYSTEM + "/configs/emulationstation"
@@ -99,32 +100,34 @@ def read(path):
 def send(host, files):
     """each file beside its place as <name>.remote-new, then all of them moved at once, but only when all of them
     arrived whole: a shell whose line has broken goes on with what it has. With the time of now: Python goes by it to
-    see that a compiled copy is old"""
-    pack, sums = io.BytesIO(), []
+    see that a compiled copy is old. What they are called comes first and with them, not in the command: from Windows
+    that one ends after 8 KB"""
+    pack, data = io.BytesIO(), {to: read(path) for to, path in files.items()}
+    sums = "".join("%s  %s.remote-new\n" % (hashlib.sha256(d).hexdigest(), to) for to, d in data.items())
     with tarfile.open(fileobj=pack, mode="w") as tar:
-        for to, path in files.items():
-            data = read(path)
-            entry = tarfile.TarInfo(to.lstrip("/") + ".remote-new")
-            entry.size, entry.mtime = len(data), int(time.time())
-            entry.mode = 0o755 if data.startswith(b"#!") else 0o644
-            tar.addfile(entry, io.BytesIO(data))
-            sums.append("%s  %s.remote-new" % (hashlib.sha256(data).hexdigest(), to))
-    new = [to + ".remote-new" for to in files]
+        for to, said in {LIST: sums.encode(), **data}.items():
+            entry = tarfile.TarInfo(to.lstrip("/") + ("" if to == LIST else ".remote-new"))
+            entry.size, entry.mtime = len(said), int(time.time())
+            entry.mode = 0o755 if said.startswith(b"#!") else 0o644
+            tar.addfile(entry, io.BytesIO(said))
+    each = "while read -r sum new; do %s; done < " + LIST
     script = [
         "set -e",
-        "trap 'rm -f %s' EXIT" % " ".join(new),
-        "mkdir -p " + " ".join(sorted({os.path.dirname(to) for to in files})),
+        "rm -f " + LIST,
+        "trap '[ ! -e %s ] || %s; rm -f %s' EXIT" % (LIST, each % 'rm -f "$new"', LIST),
+        "mkdir -p " + " ".join(sorted({os.path.dirname(to) for to in (LIST, *files)})),
         "tar -C / -xf -",
-        "printf '%%s\\n' %s | sha256sum -c >/dev/null" % " ".join("'%s'" % s for s in sums),
+        "sha256sum -c %s >/dev/null" % LIST,
         "sync",
-        *("mv '%s.remote-new' '%s'" % (to, to) for to in files),
+        each % 'mv "$new" "${new%.remote-new}"',
     ]
     ssh(host, "; ".join(script), pack.getvalue())
 
 
 def differences(host, files):
     """those that are missing on the box, or not the same there"""
-    said = ssh(host, "sha256sum %s 2>/dev/null" % " ".join("'%s'" % f for f in files), check=False)
+    ask = 'while read -r f; do sha256sum "$f" 2>/dev/null; done'
+    said = ssh(host, ask, "".join(f + "\n" for f in files).encode(), check=False)
     there = dict(reversed(line.split(None, 1)) for line in said.splitlines() if line)
     return [f for f, path in files.items() if there.get(f) != hashlib.sha256(read(path)).hexdigest()]
 

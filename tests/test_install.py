@@ -37,7 +37,8 @@ def box(tmp_path, monkeypatch):
         done = subprocess.run([SH, "-c", script], input=data[:cut[0]], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         if check and done.returncode: sys.exit("The box said: " + done.stdout.decode())
         return done.stdout.decode().strip()
-    monkeypatch.setattr(install, "ssh", ssh); return there, files, cut
+    monkeypatch.setattr(install, "ssh", ssh); monkeypatch.setattr(install, "LIST", root + "/new-files")
+    return there, files, cut
 
 
 def left(there): return sorted(p.relative_to(there).as_posix() for p in there.rglob("*") if p.is_file())
@@ -53,12 +54,20 @@ def test_all_of_it(box):
     if os.name != "nt": assert install.differences("x", files) == []
 
 
-@pytest.mark.parametrize("part", [0, 100, 3072, 5632, 7000])
+@pytest.mark.parametrize("part", [0, 100, 512, 1024, 1536, 4608, 7168, 8000])
 def test_a_line_that_breaks(box, part):
     """in the middle of a file, and right between two: tar takes that for the end"""
     there, files, cut = box; cut[0] = part
     with pytest.raises(SystemExit): install.send("x", files)
     assert left(there) == ["old.py"] and (there / "old.py").read_text() == "old"
+
+
+def test_the_command_stays_short(monkeypatch):
+    """from Windows ssh takes about 8000 signs, and cuts the rest off"""
+    said = []; monkeypatch.setattr(install, "ssh", lambda host, script, data=b"", check=True: said.append(script) or "")
+    many = {**install.PROGRAM, **{"%s/more/%03d.py" % (install.TO, n): __file__ for n in range(300)}}
+    install.send("x", many); install.differences("x", many)
+    assert max(map(len, said)) < 1500
 
 
 def test_nothing_of_ours_needs_a_quote():
@@ -101,3 +110,16 @@ def test_the_address_of_nobodys_home():
             with open(os.path.join(folder, name), encoding="utf-8") as f:
                 found = set(private.findall(f.read())) - {"10.0.2.2"}
             assert not found, (name, found)
+
+
+def test_the_service_hands_on_every_command(tmp_path):
+    """phone_remote <command> on the box: one that it does not know ends without a word"""
+    (tmp_path / "python3").write_bytes(b'#!/bin/sh\nshift 2; echo "$@"\n'); os.chmod(tmp_path / "python3", 0o755)
+    service = os.path.join(os.path.dirname(os.path.abspath(install.__file__)), "box", "phone_remote")
+    here = os.path.dirname(SH) + os.pathsep + os.environ["PATH"]
+    for command in ("code", "address", "phones", "forget x", "tv", "forget-tv", "settings", "set name Living room"):
+        done = subprocess.run(
+            [SH, service.replace("\\", "/"), *command.split()], stdout=subprocess.PIPE,
+            env={**os.environ, "PATH": str(tmp_path) + os.pathsep + here},
+        )
+        assert done.stdout.decode().strip() == command

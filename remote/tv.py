@@ -21,6 +21,9 @@ from say import Say
 KEYS, LET_IN = 6466, 6467
 # the TV asks after us every five seconds: a state older than this may not be true any more
 FRESH = 7
+# a TV that sleeps takes its time: up to ten seconds between two of its questions were measured, and a new line can take as
+# long then. A line that was silent for longer than that is gone
+GONE = 12
 SCAN = 600                      # seconds between two looks around the network for a TV that has moved
 LOOK = 60                       # and between two looks for one that can be connected
 IDLE = 90                       # seconds without a question from a phone until the line is closed
@@ -543,6 +546,8 @@ class Tv:
         """only to a TV that is on: some keys wake one that is off, and nobody asked for that here"""
         for last in (False, True):
             line = self.ready()
+            # its Wi-Fi may be gone without a word: what is sent then comes late, all of it at once
+            if not last and time.monotonic() - self.heard > GONE: self.close(); continue
             if not self.on: raise NoTv(Say("tv_off"))
             try: return line.send(*fields)
             except OSError:

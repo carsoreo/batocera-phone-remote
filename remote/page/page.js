@@ -280,9 +280,11 @@ function tell(fresh) {
   ask('phones', { seen: fresh.map(p => p.id) }).catch(() => {});
 }
 
+let turns = 0;                         // the newest question for it counts
 async function recent() {
   if (stands === 'search') $('found').classList.add('old');
-  const mine = looking, here = () => mine === looking && !$('q').value.trim() && !sifter;
+  const mine = looking, turn = ++turns,
+    here = () => turn === turns && mine === looking && !$('q').value.trim() && !sifter;
   missed = 0;
   if (!stands) $('remote').classList.add('looking');          // nothing is there yet: it says so when it takes long
   try {
@@ -637,6 +639,7 @@ function refused(e) { if (e.status === 409) now = e.said.now; else if (e.status 
 function volume(what, repeat) {
   if (tvVolume()) return press('tv', what, {}, repeat);
   return inLine(
+    'box',
     () => ask('control', { what }),
     repeat,
     said => {
@@ -704,13 +707,15 @@ function power() {
 }
 
 /* One after the other, in the order they were pressed. Every press is sent; only what a held button repeats is left out
-   when the TV is slow, so that it never gets far ahead. The answer: did it arrive. */
-let queue = Promise.resolve(), waiting = 0;
-function inLine(send, repeat, good, bad) {
-  if (repeat && waiting > 2) return queue;
-  waiting++;
+   when the TV is slow, so that it never gets far ahead. The TV and the box have a line each: one that does not answer,
+   which takes seconds each time, does not hold up the other. The answer: did it arrive. */
+const LANES = { tv: { end: Promise.resolve(), waiting: 0 }, box: { end: Promise.resolve(), waiting: 0 } };
+function inLine(where, send, repeat, good, bad) {
+  const it = LANES[where];
+  if (repeat && it.waiting > 2) return it.end;
+  it.waiting++;
   if (BOX.vibrate) navigator.vibrate?.(8);
-  return (queue = queue
+  return (it.end = it.end
     .then(send)
     .then(
       said => {
@@ -723,12 +728,13 @@ function inLine(send, repeat, good, bad) {
       },
     )
     .then(came => {
-      waiting--;
+      it.waiting--;
       return came;
     }));
 }
 const press = (where, key, more = {}, repeat = false) =>
   inLine(
+    where,
     () => ask('key', { to: where, key, ...more }),
     repeat,
     said => {
@@ -1360,7 +1366,9 @@ $('cancel').onclick = () => ask('cancel', {}).then(poll, poll);
 /* It ends only what the question named: the box refuses when something else is on by then. */
 $('stop').onclick = async () => {
   const on = now;
-  if (on.place !== 'game' || (await sure(say('quit_it', on), say('quit')))) control('stop', on.key);
+  if (on.place === 'game' && !await sure(say('quit_it', on), say('quit'))) return;
+  $('stop').disabled = true;              // until the box has said something: a second tap would only be refused
+  control('stop', on.key);
 };
 $('pause').onclick = () => control('pause');
 for (const what of ['louder', 'quieter']) hold($(what), repeat => volume(what, repeat));

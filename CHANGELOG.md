@@ -1,5 +1,14 @@
 # Changes
 
+## 1.0.3
+
+- `phone_remote tv` answers: 1.0.2 has it, but the service on the box did not hand it on and said nothing
+- A TV that does not answer no longer holds up the keys for Kodi and the games menu: each press for it took six seconds, and all others waited
+- Keys that were pressed while the TV's Wi-Fi was gone no longer arrive all at once when it is back: the phone says that the TV does not answer
+- The first page shows what was started a moment ago, also when an older answer of the box comes late
+- Stop, tapped twice, no longer says "Still starting"
+- `install.py` from Windows: with a few more files its command would have been too long, and nothing would have been installed
+
 ## 1.0.2
 
 - One line to Kodi that stays open, where each question had its own: Kodi 21 can crash when a program connects or hangs up in the moment something begins, ends or pauses
