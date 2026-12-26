@@ -8,6 +8,7 @@ and starts it, and has the keys of the TV's remote.
   remote.py forget <name>    not that one any more; "all" for all of them
   remote.py code             a code for a new phone, for when the TV cannot show one
   remote.py find <words>     what the page would find
+  remote.py tv               is the TV on? "on", "off" or "unknown"; for other programs
   remote.py forget-tv        our pass for the TV, so that it can be connected anew
   remote.py settings         what can be chosen, and what is
   remote.py set <key> <value>  choose; "default" as the value takes it back.
@@ -897,6 +898,9 @@ def main(argv):
     elif argv == ["phones"]:
         for m, p in phones.Phones(STATE).all().items(): print("%s  %s  since %s" % (m[:8], p["name"], p["since"]))
     elif argv[:1] == ["forget"] and len(argv) == 2: print("%d forgotten" % phones.Phones(STATE).forget(argv[1]))
+    elif argv == ["tv"]:
+        there = None if settings.get("tv") == "none" else tv.Tv(STATE).power()
+        print({True: "on", False: "off"}.get(there, "unknown"))
     elif argv == ["forget-tv"]:
         tv.Tv(STATE).forget()
         print("Forgotten. Restart the service: batocera-services restart phone_remote")

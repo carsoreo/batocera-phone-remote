@@ -42,7 +42,7 @@ down.
 1. **On the box**, in a terminal (F1, then Applications > xterm; or from a PC `ssh root@batocera.local`, password
    `linux` unless you changed it):
 
-       curl -fsSL https://github.com/carsoreo/batocera-phone-remote/archive/refs/tags/v1.0.1.tar.gz | tar -xz -C /tmp && python3 /tmp/batocera-phone-remote-1.0.1/install.py --here
+       curl -fsSL https://github.com/carsoreo/batocera-phone-remote/archive/refs/tags/v1.0.2.tar.gz | tar -xz -C /tmp && python3 /tmp/batocera-phone-remote-1.0.2/install.py --here
 
    To open Kodi from the phone, and for movies, put `--kodi-entry` behind it and start the box again once. It says
    the address of the page.
@@ -137,7 +137,7 @@ writes it holds `forest.json.lock` meanwhile:
 | `remote/home.py` | the box's name, port and number, and the two ways a phone finds it: a file for Batocera's Avahi (`_batocera-phone._tcp`), and an answer to a small UDP question on port 8096 |
 | `remote/say.py`, `words/` | all that is read on the phone, a file for each language. Another language is another file |
 | `remote/accent.py` | the one colour, from `/userdata/system/forest.json`: `/theme.css`, and saving another. The same rule as in batocera-forest, which need not be there; `tests/accents.json` is the same file in both |
-| `remote/remote.py` | the web server (Python's own, no packages) and the commands `address`, `phones`, `forget`, `code`, `find`, `forget-tv`, `settings`, `set` |
+| `remote/remote.py` | the web server (Python's own, no packages) and the commands `address`, `phones`, `forget`, `code`, `find`, `tv`, `forget-tv`, `settings`, `set` |
 | `remote/page/` | the page: one file each for markup, look and script, as the phone gets them. No build step |
 | `box/` | the service, and the hidden Kodi entry of the games menu |
 | `install.py` | puts all of it on the box and takes it off |

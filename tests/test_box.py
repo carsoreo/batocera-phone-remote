@@ -1,4 +1,4 @@
-import json, os, socket, threading
+import contextlib, json, os, socket, threading, time
 import pytest
 import box
 
@@ -83,25 +83,84 @@ def test_only_some_buttons_count(tmp_path, monkeypatch):
     os.close(pad)
 
 
-def kodi(answers):
-    """a Kodi that answers in pieces, with a notice in front"""
-    s = socket.create_server(("127.0.0.1", 0))
-    def serve():
+class Kodi:
+    """a Kodi that answers in pieces, with a notice in front as long as nobody has asked for none"""
+
+    def __init__(self, answers, port=0):
+        self.answers, self.lines, self.asked, self.quiet = answers, [], [], set()
+        self.door = socket.create_server(("127.0.0.1", port)); self.port = self.door.getsockname()[1]
+        threading.Thread(target=self.open, daemon=True).start()
+
+    def open(self):
         while True:
-            try: c, _ = s.accept()
+            try: c, _ = self.door.accept()
             except OSError: return
-            with c:
-                ask = json.loads(c.recv(4096))
-                text = json.dumps({"jsonrpc": "2.0", "method": "Player.OnPlay", "params": {}}) + json.dumps(
-                    {"id": 1, "result": answers.get(ask["method"])}
-                )
-                c.sendall(text[:30].encode()); c.sendall(text[30:].encode())
-    threading.Thread(target=serve, daemon=True).start(); return s
+            self.lines.append(c); threading.Thread(target=self.serve, args=(c,), daemon=True).start()
+
+    def serve(self, c):
+        text = ""
+        while True:
+            try: data = c.recv(4096)
+            except OSError: return
+            if not data: return
+            text += data.decode()
+            while text:
+                try: ask, used = json.JSONDecoder().raw_decode(text)
+                except ValueError: break
+                text = text[used:]; self.asked.append(ask["method"])
+                # as JSONRPC.cpp has it: the names to the letter, one that is not said stays on, and no word about others
+                if ask["method"] == "JSONRPC.SetConfiguration" and not (
+                    {"Player", "Playlist", "GUI", "System", "VideoLibrary", "AudioLibrary", "Application", "Input", "Other"}
+                    - {n for n, on in ask["params"]["notifications"].items() if on is False}
+                ): self.quiet.add(c)
+                notice = "" if c in self.quiet else json.dumps({"jsonrpc": "2.0", "method": "Player.OnPlay", "params": {}})
+                said = self.answers.get(ask["method"])
+                if callable(said): said = said()
+                if said is None and ask["method"] in self.answers: continue             # it hangs
+                said = (notice + json.dumps({"id": ask["id"], "result": said}, ensure_ascii=False)).encode()
+                half = len(said) // 2
+                with contextlib.suppress(OSError): c.sendall(said[:half]); time.sleep(.01); c.sendall(said[half:])
+
+    def end(self):
+        self.door.close()
+        for c in self.lines:
+            with contextlib.suppress(OSError): c.shutdown(socket.SHUT_RDWR)
+            c.close()
 
 
 def test_rpc():
-    s = kodi({"JSONRPC.Ping": "pong"}); assert box.rpc("JSONRPC.Ping", port=s.getsockname()[1]) == "pong"; s.close()
+    s = Kodi({"JSONRPC.Ping": "pong", "XBMC.GetInfoLabels": {"Player.Title": "\u7d19\u306e\u821f " * 9}})
+    assert box.rpc("JSONRPC.Ping", port=s.port) == "pong"
+    # in pieces, and a piece may end in the middle of a letter
+    for _ in range(3): assert box.rpc("XBMC.GetInfoLabels", port=s.port)["Player.Title"] == "\u7d19\u306e\u821f " * 9
+    assert box.rpc("Input.Home", port=s.port) is None
+    s.end()
     if os.name != "nt": assert box.rpc("JSONRPC.Ping", port=1) is None        # Windows takes two seconds to refuse
+
+
+def test_kodi_is_not_called_anew_for_each_question():
+    """Kodi 21 can crash whenever a line comes or goes"""
+    s = Kodi({"JSONRPC.Ping": "pong"})
+    for _ in range(20): assert box.rpc("JSONRPC.Ping", port=s.port) == "pong"
+    assert len(s.lines) == 1 and s.asked[:2] == ["JSONRPC.SetConfiguration", "JSONRPC.Ping"]
+    # and none of its notices: a line full of them that nobody reads would hold Kodi up
+    assert len(s.quiet) == 1
+    # as many as ask at once, and these stay
+    slow = threading.Event(); s.answers["JSONRPC.Ping"] = lambda: slow.wait(2) and "pong"; said = []
+    all_ = [threading.Thread(target=lambda: said.append(box.rpc("JSONRPC.Ping", port=s.port))) for _ in range(3)]
+    for t in all_: t.start()
+    time.sleep(.3); slow.set()
+    for t in all_: t.join()
+    assert said == ["pong"] * 3 and len(s.lines) == 3
+    for _ in range(9): box.rpc("JSONRPC.Ping", port=s.port)
+    assert len(s.lines) == 3; s.end()
+
+
+def test_another_kodi_on_the_same_door():
+    """Kodi was closed and opened again: the lines of the old one are of no use, and nothing of that is seen"""
+    s = Kodi({"JSONRPC.Ping": "pong"}); assert box.rpc("JSONRPC.Ping", port=s.port) == "pong"; s.end(); time.sleep(.1)
+    if os.name != "nt": assert box.rpc("JSONRPC.Ping", port=s.port) is None
+    t = Kodi({"JSONRPC.Ping": "gnop"}, s.port); assert box.rpc("JSONRPC.Ping", port=t.port) == "gnop"; t.end()
 
 
 @pytest.mark.parametrize(
@@ -415,6 +474,36 @@ def test_rpc_tells_slow_from_gone():
     s = socket.create_server(("127.0.0.1", 0))
     with pytest.raises(box.Silent): box.rpc("JSONRPC.Ping", port=s.getsockname()[1])
     s.close()
+
+
+def test_an_answer_that_comes_too_late_is_nobodys(monkeypatch):
+    real = socket.create_connection; monkeypatch.setattr(box.socket, "create_connection", lambda to, _: real(to, .2))
+    first = [1]
+    def labels():
+        if first: first.clear(); time.sleep(.5); return "late"
+        return "now"
+    s = Kodi({"XBMC.GetInfoLabels": labels})
+    with pytest.raises(box.Silent): box.rpc("XBMC.GetInfoLabels", port=s.port)
+    time.sleep(.5); assert box.rpc("XBMC.GetInfoLabels", port=s.port) == "now" and len(s.lines) == 1; s.end()
+    # nor is it a sign of life: Kodi was closed after it and opened again, and the next word is for the new one
+    first.append(1); s = Kodi({"XBMC.GetInfoLabels": labels})
+    with pytest.raises(box.Silent): box.rpc("XBMC.GetInfoLabels", port=s.port)
+    time.sleep(.5); s.end(); time.sleep(.1)
+    t = Kodi({"Input.Home": "OK"}, s.port); assert box.rpc("Input.Home", port=t.port) == "OK"; t.end()
+
+
+def test_a_kodi_that_hangs_is_told_a_thing_once(monkeypatch):
+    """else it does all of it at once when it wakes"""
+    real = socket.create_connection; monkeypatch.setattr(box.socket, "create_connection", lambda to, _: real(to, .2))
+    awake = threading.Event(); s = Kodi({"Input.Select": lambda: awake.wait(5) and "OK"})
+    monkeypatch.setattr(box, "TIRED", 3)
+    for _ in range(3):
+        with pytest.raises(box.Silent): box.rpc("Input.Select", port=s.port)
+    assert s.asked.count("Input.Select") == 1 and len(s.lines) == 1
+    # then on another line: the first one may be out of step for good
+    with pytest.raises(box.Silent): box.rpc("Input.Select", port=s.port)
+    assert len(s.lines) == 2 and s.asked.count("Input.Select") == 2
+    awake.set(); time.sleep(.2); assert box.rpc("Input.Select", port=s.port) == "OK" and len(s.lines) == 2; s.end()
 
 
 def test_press(monkeypatch):

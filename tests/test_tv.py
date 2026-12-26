@@ -1,5 +1,6 @@
 import json, os, socket, threading, time
 import pytest
+import remote
 import tv
 from tv_stand_in import StandIn, polo, remote_pb
 
@@ -249,6 +250,25 @@ def test_the_line_goes_when_nobody_looks(it, monkeypatch):
     time.sleep(0.4)
     set_.ping()
     wait(lambda: t.line is None)
+
+
+def test_another_program_asks_if_it_is_on(it, monkeypatch, tmp_path, capsys):
+    """a screensaver, say: a word, and no key and no search in the network"""
+    set_, t = it
+    pair(set_, t)
+    wait(lambda: t.line)
+    t.find = lambda port: pytest.fail("looked for the TV")
+    for on in (False, True):
+        set_.on = on; t.close(); wait(lambda: not t.running); t.tried = -99
+        assert t.power() is on and t.line is None
+    set_.hang_up(); assert not set_.got
+    alone = tv.Tv(str(tmp_path / "none"), lambda port: [], (1, 1)); assert alone.power() is None
+    monkeypatch.setattr(remote.tv, "Tv", lambda folder: t)
+    for said, word in ((True, "on"), (False, "off"), (None, "unknown")):
+        monkeypatch.setattr(t, "power", lambda: said)
+        assert remote.main(["tv"]) == 0 and capsys.readouterr().out == word + "\n"
+    monkeypatch.setattr(remote.settings, "get", lambda key: "none"); monkeypatch.setattr(t, "power", lambda: pytest.fail("asked"))
+    assert remote.main(["tv"]) == 0 and capsys.readouterr().out == "unknown\n"
 
 
 def test_no_tv(tmp_path):

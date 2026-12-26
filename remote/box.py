@@ -1,4 +1,5 @@
 """What the box does and how it is told: the games menu (EmulationStation), a game, Kodi. No web in here."""
+import codecs
 import glob
 import json
 import os
@@ -167,26 +168,84 @@ class Silent(Exception):
     """Kodi is there and does not answer: nobody knows what it plays"""
 
 
+class Talk:
+    """a line to Kodi that stays open. Kodi 21 does not guard its list of lines: when one comes or goes at the very moment
+    Kodi tells all of them that something has begun or ended, Kodi is gone (TCPServer.cpp, mended in 22). So no line for
+    each question"""
+
+    def __init__(self, port):
+        self.s, self.text, self.count = socket.create_connection(("127.0.0.1", port), 2), "", 0
+        self.letters = codecs.getincrementaldecoder("utf-8")("ignore")
+        self.owed, self.late = None, 0                  # the question that has no answer yet; how often in a row it took too long
+        # none of its notices: nobody would read them while nobody asks
+        try: self.write("JSONRPC.SetConfiguration", {"notifications": dict.fromkeys(NOTICES, False)})
+        except OSError: self.s.close(); raise
+
+    def write(self, method, params):
+        self.count += 1
+        self.s.sendall(json.dumps({"jsonrpc": "2.0", "id": self.count, "method": method, "params": params}).encode())
+        return self.count
+
+    def gone(self):
+        """has Kodi hung up since? It does that only when it ends. An answer that came too late may stand before that"""
+        try:
+            while select.select([self.s], [], [], 0)[0]:
+                if not self.hear(): return True
+            return False
+        except (OSError, ValueError): return True
+
+    def hear(self):
+        data = self.s.recv(65536); self.text = (self.text + self.letters.decode(data)).lstrip(); return bool(data)
+
+    def ask(self, method, params):
+        """a Kodi that hangs is told nothing more until it has answered: else it does all of it at once when it wakes"""
+        if self.owed: self.answer(self.owed)
+        self.owed = self.write(method, params); return self.answer(self.owed)
+
+    def answer(self, number):
+        """an answer that came too late for the question before has that one's number"""
+        while True:
+            while self.text:
+                try: said, used = json.JSONDecoder().raw_decode(self.text)
+                except ValueError: break
+                self.text = self.text[used:].lstrip()
+                if isinstance(said, dict) and said.get("id") == number: self.owed, self.late = None, 0; return said.get("result")
+            try:
+                if not self.hear(): raise ConnectionError("Kodi has ended")
+            except TimeoutError: self.late += 1; raise
+
+
+# as Kodi writes them: it says nothing about a name that it does not know, and leaves that one on. The second row is Kodi 22's
+NOTICES = (
+    "Player", "Playlist", "GUI", "System", "VideoLibrary", "AudioLibrary", "Application", "Input", "PVR", "Other",
+    "Info", "Sources", "Files", "Settings",
+)
+TIRED = 30                                          # questions in a row that a line does not answer, until it is closed
+_talks, _talking = {}, threading.Lock()             # {port: the lines that nobody uses just now}
+
+
 def rpc(method, params=None, port=9090):
     """Kodi's answer, None when it is not there or has nothing to say. Silent when it takes too long"""
-    try: line = socket.create_connection(("127.0.0.1", port), 2)
-    except TimeoutError: raise Silent() from None               # it hangs; one that is not there refuses at once
-    except OSError: return None
+    with _talking:
+        free = _talks.setdefault(port, [])
+        for old in [t for t in free if t.gone()]: free.remove(old); old.s.close()
+        free.sort(key=lambda t: t.owed is None); talk = free.pop() if free else None
     try:
-        with line as s:
-            s.sendall(json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}).encode())
-            text = b""
-            while True:
-                data = s.recv(65536)
-                if not data: return None
-                text += data; rest = text.decode("utf-8", "ignore")
-                while rest:                                     # its notices come on the same line
-                    try: said, used = json.JSONDecoder().raw_decode(rest)
-                    except ValueError: break
-                    if isinstance(said, dict) and said.get("id") == 1: return said.get("result")
-                    rest = rest[used:].lstrip()
-    except TimeoutError: raise Silent() from None
-    except (OSError, ValueError): return None
+        talk = talk or Talk(port)
+        said = talk.ask(method, params or {})
+    except TimeoutError:                                            # it hangs; one that is not there refuses at once
+        # for a minute: this line may be out of step, and a new one is not. Not sooner: a Kodi that hangs is no reason, and
+        # when it wakes it would take in and drop all the lines of that time at once
+        if talk: _keep(port, talk) if talk.late < TIRED else talk.s.close()
+        raise Silent() from None
+    except (OSError, ValueError):
+        if talk: talk.s.close()
+        return None
+    _keep(port, talk); return said
+
+
+def _keep(port, talk):
+    with _talking: _talks.setdefault(port, []).append(talk)
 
 
 def builtin(text, port=9777):
@@ -678,8 +737,10 @@ class Box:
             gone = lambda: look().kind != "kodi"
             if has(THEME): self._answers(lambda: rpc("Addons.ExecuteAddon", {"addonid": THEME}))
             # Kodi's own. The games menu is behind it
-            if not has(THEME) or not self.until(gone, 25): self._answers(lambda: rpc("Application.Quit"))
-            if not self.until(gone, 40): raise Trouble(Say("kodi_stays"))
+            close = lambda: self._answers(lambda: rpc("Application.Quit"))
+            if not has(THEME) or not self.until(gone, 25): close()
+            if not self.until(gone, 15): close()            # one that hung for a moment has not heard it
+            if not self.until(gone, 25): raise Trouble(Say("kodi_stays"))
         cold = not menu_free()
         if cold:
             self.say(Say("opening_menu"))

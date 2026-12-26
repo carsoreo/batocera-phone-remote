@@ -352,6 +352,18 @@ class Tv:
             "input": self.input()[0],
         }
 
+    def power(self, seconds=5):
+        """True, False, or None as long as the TV has not said it. For other programs on the box (a screensaver nobody sees):
+        looks only where the TV was last, presses nothing and wakes nothing"""
+        end = time.monotonic() + seconds
+        try:
+            while self.host and not self.gone and time.monotonic() < end:
+                self.keep()
+                if self.line and self.on is not None: return self.on
+                time.sleep(0.05)
+            return None
+        finally: self.close()
+
     # ---- to be let in
 
     def ask_in(self):
